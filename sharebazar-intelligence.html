@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShareBazar Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@300;400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg0:#020407; --bg1:#07090f; --bg2:#0d1018; --bg3:#141822; --bg4:#1c2230;
+  --border:rgba(255,255,255,0.055); --border2:rgba(255,255,255,0.1);
+  --text1:#dde5f5; --text2:#8090b0; --text3:#4a5870;
+  --accent:#d4922a; --accent-lo:rgba(212,146,42,0.12);
+  --buy:#00d49e; --buy-lo:rgba(0,212,158,0.1);
+  --sell:#ff4444; --sell-lo:rgba(255,68,68,0.1);
+  --hold:#ffb800; --hold-lo:rgba(255,184,0,0.1);
+  --mono:'Space Mono','Courier New',monospace;
+  --ui:'Oxanium',system-ui,sans-serif;
+}
+html { background:var(--bg0); color:var(--text1); font-family:var(--ui); font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased; }
+body { min-height:100vh; }
+input,button { font-family:var(--ui); }
+
+#setup-overlay { display:none; position:fixed; inset:0; z-index:200; background:rgba(2,4,7,0.97); align-items:center; justify-content:center; }
+#setup-overlay.show { display:flex; }
+.setup-card { background:var(--bg2); border:1px solid var(--border2); border-radius:14px; padding:2.5rem 2.25rem; max-width:460px; width:90%; }
+.setup-logo { font-size:20px; font-weight:700; letter-spacing:0.04em; margin-bottom:4px; }
+.setup-logo span { color:var(--accent); }
+.setup-sub { color:var(--text3); font-size:12px; margin-bottom:1.5rem; letter-spacing:0.05em; text-transform:uppercase; }
+.setup-warn { background:rgba(255,184,0,0.08); border:1px solid rgba(255,184,0,0.2); border-radius:8px; padding:12px 14px; font-size:12px; color:var(--hold); margin-bottom:1.25rem; line-height:1.6; }
+.setup-label { font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:6px; }
+.setup-input { width:100%; background:var(--bg1); border:1px solid var(--border2); color:var(--text1); padding:11px 14px; border-radius:8px; font-family:var(--mono); font-size:12px; outline:none; margin-bottom:8px; transition:border-color 0.15s; }
+.setup-input:focus { border-color:var(--accent); }
+.setup-hint { font-size:11px; color:var(--text3); margin-bottom:1.25rem; line-height:1.6; }
+.setup-hint a { color:var(--accent); }
+.btn-primary { width:100%; background:var(--accent); color:#060300; border:none; padding:12px; border-radius:8px; font-family:var(--ui); font-size:14px; font-weight:700; cursor:pointer; letter-spacing:0.06em; transition:opacity 0.15s; }
+.btn-primary:hover { opacity:0.88; }
+.setup-note { font-size:11px; color:var(--text3); margin-top:1rem; line-height:1.6; }
+
+.app { max-width:980px; margin:0 auto; padding:0 24px 80px; }
+.header { display:flex; align-items:center; justify-content:space-between; padding:22px 0 18px; border-bottom:1px solid var(--border); margin-bottom:28px; flex-wrap:wrap; gap:12px; }
+.brand { display:flex; align-items:center; gap:10px; }
+.brand-icon { width:36px; height:36px; background:var(--accent-lo); border:1px solid var(--accent); border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:700; color:var(--accent); font-family:var(--mono); }
+.brand-name { font-size:18px; font-weight:700; letter-spacing:0.04em; }
+.brand-name em { color:var(--accent); font-style:normal; }
+.brand-tag { margin-left:8px; font-size:10px; color:var(--text3); background:var(--bg3); border:1px solid var(--border); border-radius:4px; padding:2px 8px; letter-spacing:0.08em; text-transform:uppercase; }
+.header-right { text-align:right; }
+.clock { font-family:var(--mono); font-size:15px; color:var(--accent); letter-spacing:0.05em; }
+.dateline { font-size:11px; color:var(--text3); margin-top:3px; }
+.market-status { display:inline-flex; align-items:center; gap:5px; margin-top:5px; }
+.market-dot { width:6px; height:6px; border-radius:50%; }
+
+.section-label { font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:10px; }
+.quick-row { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:24px; }
+.quick-btn { background:var(--bg2); border:1px solid var(--border2); color:var(--text2); padding:9px 16px; border-radius:7px; font-family:var(--ui); font-size:13px; cursor:pointer; transition:all 0.15s; }
+.quick-btn:hover { background:var(--bg3); border-color:var(--accent); color:var(--accent); }
+.quick-btn:disabled { opacity:0.4; cursor:not-allowed; }
+
+.analyze-row { display:flex; gap:8px; margin-bottom:28px; }
+.analyze-input { flex:1; background:var(--bg2); border:1px solid var(--border2); color:var(--text1); padding:12px 16px; border-radius:8px; font-family:var(--ui); font-size:14px; outline:none; transition:border-color 0.15s; }
+.analyze-input::placeholder { color:var(--text3); }
+.analyze-input:focus { border-color:var(--accent); }
+.analyze-btn { background:var(--accent); color:#060300; border:none; padding:12px 26px; border-radius:8px; font-family:var(--ui); font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; letter-spacing:0.07em; transition:opacity 0.15s; }
+.analyze-btn:hover { opacity:0.88; }
+.analyze-btn:disabled { opacity:0.4; cursor:not-allowed; }
+
+.err-box { display:none; background:rgba(255,68,68,0.07); border:1px solid rgba(255,68,68,0.22); border-radius:8px; padding:14px 16px; color:#ff8888; font-size:13px; margin-bottom:20px; line-height:1.6; }
+.err-box.show { display:block; }
+
+.loading { display:none; text-align:center; padding:56px 0; }
+.loading.show { display:block; }
+.loading-symbol { font-family:var(--mono); font-size:22px; font-weight:700; color:var(--accent); margin-bottom:6px; }
+.loading-step { font-size:13px; color:var(--text3); margin-bottom:18px; }
+.pulse-row { display:flex; gap:6px; justify-content:center; }
+.pdot { width:7px; height:7px; border-radius:50%; background:var(--accent); animation:pb 1.3s ease-in-out infinite; }
+.pdot:nth-child(2){animation-delay:0.18s} .pdot:nth-child(3){animation-delay:0.36s}
+@keyframes pb{0%,80%,100%{opacity:0.15;transform:scale(0.8)}40%{opacity:1;transform:scale(1)}}
+
+.result-wrap { display:none; margin-bottom:28px; }
+.result-wrap.show { display:block; }
+.result-card { background:var(--bg2); border:1px solid var(--border2); border-radius:13px; overflow:hidden; }
+.rc-header { display:flex; align-items:flex-start; justify-content:space-between; padding:22px 26px 18px; border-bottom:1px solid var(--border); flex-wrap:wrap; gap:14px; }
+.rc-symbol { font-size:24px; font-weight:700; letter-spacing:0.02em; }
+.rc-time { font-size:11px; color:var(--text3); margin-top:5px; font-family:var(--mono); }
+.signal-badge { display:inline-block; font-size:18px; font-weight:700; padding:7px 22px; border-radius:8px; letter-spacing:0.12em; font-family:var(--mono); }
+.signal-badge.buy{background:var(--buy-lo);color:var(--buy);border:1px solid var(--buy)}
+.signal-badge.sell{background:var(--sell-lo);color:var(--sell);border:1px solid var(--sell)}
+.signal-badge.hold{background:var(--hold-lo);color:var(--hold);border:1px solid var(--hold)}
+.conf-row { display:flex; align-items:center; gap:8px; margin-top:9px; justify-content:flex-end; }
+.conf-track { width:88px; height:4px; background:var(--bg4); border-radius:2px; overflow:hidden; }
+.conf-fill { height:100%; border-radius:2px; }
+.conf-label { font-size:12px; color:var(--text3); font-family:var(--mono); min-width:32px; text-align:right; }
+
+.rc-body { display:grid; grid-template-columns:1fr 1fr; padding:22px 26px; gap:24px; }
+@media(max-width:580px){.rc-body{grid-template-columns:1fr}}
+.rc-sec-title { font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:12px; }
+.price-row { display:flex; align-items:baseline; gap:12px; margin-bottom:4px; }
+.price-val { font-size:30px; font-weight:700; font-family:var(--mono); }
+.price-chg { font-size:14px; font-family:var(--mono); font-weight:700; }
+.pos{color:var(--buy)} .neg{color:var(--sell)}
+.price-meta { font-size:11px; color:var(--text3); font-family:var(--mono); margin-bottom:18px; }
+.levels-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+.level-box { background:var(--bg3); padding:11px 14px; border-radius:8px; border:1px solid var(--border); }
+.level-lbl { font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:4px; }
+.level-val { font-size:16px; font-family:var(--mono); color:var(--text1); }
+.tags-row { display:flex; gap:8px; flex-wrap:wrap; }
+.tag { font-size:11px; padding:4px 12px; border-radius:20px; letter-spacing:0.07em; font-weight:600; }
+.tag-n{background:var(--bg4);color:var(--text2)}
+.tag-buy{background:var(--buy-lo);color:var(--buy)}
+.tag-sell{background:var(--sell-lo);color:var(--sell)}
+.tag-hold{background:var(--hold-lo);color:var(--hold)}
+.reasoning { font-size:13px; color:var(--text2); line-height:1.65; margin-bottom:18px; }
+.factors { list-style:none; }
+.factors li { font-size:13px; color:var(--text2); padding:6px 0 6px 18px; border-bottom:1px solid var(--border); position:relative; line-height:1.4; }
+.factors li::before { content:'▸'; position:absolute; left:0; color:var(--accent); font-size:9px; top:8px; }
+.factors li:last-child{border-bottom:none}
+.data-source-row { padding:12px 26px; border-top:1px solid var(--border); display:flex; gap:10px; flex-wrap:wrap; }
+.ds-pill { font-size:11px; color:var(--text3); background:var(--bg3); border:1px solid var(--border); border-radius:5px; padding:3px 10px; }
+
+.history-wrap{display:none} .history-wrap.show{display:block}
+.history-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px; }
+.hcard { background:var(--bg2); border:1px solid var(--border); border-radius:9px; padding:13px 15px; cursor:pointer; transition:border-color 0.15s; }
+.hcard:hover{border-color:var(--border2)}
+.hcard-sym { font-size:13px; font-weight:600; margin-bottom:5px; }
+.hcard-sig { font-size:12px; font-family:var(--mono); font-weight:700; }
+.hcard-price { font-size:12px; color:var(--text3); font-family:var(--mono); margin-top:3px; }
+
+.disclaimer { background:var(--bg2); border:1px solid var(--border); border-radius:9px; padding:14px 18px; margin-bottom:28px; font-size:12px; color:var(--text3); line-height:1.6; }
+.disclaimer strong{color:var(--hold)}
+.footer { margin-top:60px; border-top:1px solid var(--border); padding-top:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+.footer-txt{font-size:12px;color:var(--text3)}
+.key-link{font-size:12px;color:var(--text3);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.key-link:hover{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<div id="setup-overlay" class="show">
+  <div class="setup-card">
+    <div class="setup-logo">SB <span>Intelligence</span></div>
+    <div class="setup-sub">AI-Powered Indian Market Analytics &mdash; 100% Free</div>
+    <div class="setup-warn">
+      This dashboard uses <strong>Groq (free AI)</strong> + <strong>Yahoo Finance (free live prices, no key needed)</strong>. Zero cost to run.
+    </div>
+    <div class="setup-label">Groq API Key</div>
+    <input class="setup-input" type="password" id="api-key-input" placeholder="gsk_..." autocomplete="off">
+    <div class="setup-hint">
+      Free key at <a href="https://console.groq.com" target="_blank">console.groq.com</a> &rarr; API Keys &rarr; Create Key. No credit card needed.
+    </div>
+    <button class="btn-primary" onclick="saveApiKey()">LAUNCH DASHBOARD &rarr;</button>
+    <p class="setup-note">Key stored only in your browser localStorage. Never sent anywhere except directly to Groq's API.</p>
+  </div>
+</div>
+
+<div class="app">
+  <header class="header">
+    <div class="brand">
+      <div class="brand-icon">SB</div>
+      <div>
+        <div class="brand-name">ShareBazar <em>Intelligence</em><span class="brand-tag">Phase 0 &middot; Free</span></div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="clock" id="clock">--:--:-- IST</div>
+      <div class="dateline" id="dateline">&mdash;</div>
+      <div class="market-status">
+        <div class="market-dot" id="mkt-dot" style="background:var(--text3)"></div>
+        <span id="mkt-label" style="color:var(--text3);font-size:11px;">Loading...</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="disclaimer">
+    <strong>Personal use only.</strong> AI analysis is not financial advice. Yahoo Finance prices may have a 15-min delay outside market hours. Always verify before trading.
+  </div>
+
+  <div class="section-label">Quick Analyze</div>
+  <div class="quick-row">
+    <button class="quick-btn" onclick="trigger('^NSEI','NIFTY 50')">&#9654; Nifty 50</button>
+    <button class="quick-btn" onclick="trigger('^NSEBANK','BankNifty')">&#9654; BankNifty</button>
+    <button class="quick-btn" onclick="trigger('^BSESN','Sensex')">&#9654; Sensex</button>
+    <button class="quick-btn" onclick="trigger('RELIANCE.NS','RELIANCE')">&#9654; Reliance</button>
+    <button class="quick-btn" onclick="trigger('TCS.NS','TCS')">&#9654; TCS</button>
+    <button class="quick-btn" onclick="trigger('HDFCBANK.NS','HDFC Bank')">&#9654; HDFC Bank</button>
+    <button class="quick-btn" onclick="trigger('INFY.NS','Infosys')">&#9654; Infosys</button>
+    <button class="quick-btn" onclick="trigger('TATAMOTORS.NS','Tata Motors')">&#9654; Tata Motors</button>
+    <button class="quick-btn" onclick="trigger('ICICIBANK.NS','ICICI Bank')">&#9654; ICICI Bank</button>
+    <button class="quick-btn" onclick="trigger('USDINR=X','USD/INR')">&#9654; USD/INR</button>
+    <button class="quick-btn" onclick="trigger('GC=F','Gold')">&#9654; Gold</button>
+    <button class="quick-btn" onclick="trigger('CL=F','Crude Oil')">&#9654; Crude Oil</button>
+  </div>
+
+  <div class="section-label" style="margin-top:4px;">Custom NSE Stock</div>
+  <div class="analyze-row">
+    <input class="analyze-input" type="text" id="sym-input"
+      placeholder="e.g. BAJFINANCE, WIPRO, ADANIENT, SBIN..."
+      onkeydown="if(event.key==='Enter') triggerCustom()">
+    <button class="analyze-btn" id="go-btn" onclick="triggerCustom()">ANALYZE &rarr;</button>
+  </div>
+
+  <div class="err-box" id="err-box"></div>
+
+  <div class="loading" id="loading">
+    <div class="loading-symbol" id="loading-sym">&mdash;</div>
+    <div class="loading-step" id="loading-step">Fetching live price...</div>
+    <div class="pulse-row"><div class="pdot"></div><div class="pdot"></div><div class="pdot"></div></div>
+  </div>
+
+  <div class="result-wrap" id="result-wrap">
+    <div class="section-label" style="margin-bottom:10px;">Latest Analysis</div>
+    <div class="result-card" id="result-card"></div>
+  </div>
+
+  <div class="history-wrap" id="hist-wrap">
+    <div class="section-label" style="margin:26px 0 10px;">Session History &mdash; click to revisit</div>
+    <div class="history-grid" id="hist-grid"></div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-txt">ShareBazar Intelligence &middot; Groq llama-3.3-70b + Yahoo Finance &middot; &#8377;0 / analysis</div>
+    <span class="key-link" onclick="showSetup()">&#9881; Change API Key</span>
+  </footer>
+</div>
+
+<script>
+const SB = { history: [], busy: false };
+const PROXY = 'https://corsproxy.io/?';
+
+function checkSetup() {
+  if (localStorage.getItem('sb_groq_key')) document.getElementById('setup-overlay').classList.remove('show');
+  startClock();
+}
+function showSetup() { document.getElementById('setup-overlay').classList.add('show'); }
+function saveApiKey() {
+  const k = document.getElementById('api-key-input').value.trim();
+  if (!k.startsWith('gsk_')) { alert('Please enter a valid Groq key starting with gsk_'); return; }
+  localStorage.setItem('sb_groq_key', k);
+  document.getElementById('setup-overlay').classList.remove('show');
+}
+
+function startClock() {
+  function tick() {
+    const now = new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kolkata'}));
+    const pad = n => String(n).padStart(2,'0');
+    document.getElementById('clock').textContent =
+      `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())} IST`;
+    const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    document.getElementById('dateline').textContent =
+      `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+    const h=now.getHours(),m=now.getMinutes(),day=now.getDay();
+    const mins=h*60+m, isWd=day>=1&&day<=5;
+    const isOpen=isWd&&mins>=555&&mins<930;
+    const isPre=isWd&&mins>=540&&mins<555;
+    const col=isOpen?'var(--buy)':isPre?'var(--hold)':'var(--text3)';
+    document.getElementById('mkt-dot').style.background=col;
+    document.getElementById('mkt-label').style.color=col;
+    document.getElementById('mkt-label').textContent=isOpen?'NSE Open':isPre?'Pre-Market':'Market Closed';
+  }
+  tick(); setInterval(tick,1000);
+}
+
+function setBusy(on, sym, step) {
+  document.querySelectorAll('.quick-btn,.analyze-btn').forEach(b=>b.disabled=on);
+  document.getElementById('loading').classList.toggle('show',on);
+  if(sym) document.getElementById('loading-sym').textContent=sym;
+  if(step) document.getElementById('loading-step').textContent=step;
+}
+function hideErr(){document.getElementById('err-box').classList.remove('show')}
+function showErr(msg){const el=document.getElementById('err-box');el.innerHTML='&#9888; '+msg;el.classList.add('show')}
+
+async function triggerCustom() {
+  const raw = document.getElementById('sym-input').value.trim().toUpperCase().replace(/\s+/g,'');
+  if (!raw) { document.getElementById('sym-input').focus(); return; }
+  const ticker = raw.includes('.') || raw.startsWith('^') || raw.endsWith('=X') || raw.endsWith('=F') ? raw : raw+'.NS';
+  await trigger(ticker, raw.replace('.NS',''));
+}
+
+async function trigger(ticker, displayName) {
+  if (SB.busy) return;
+  const key = localStorage.getItem('sb_groq_key');
+  if (!key) { showSetup(); return; }
+  SB.busy = true;
+  hideErr();
+  document.getElementById('result-wrap').style.display='none';
+  setBusy(true, displayName||ticker, 'Step 1 of 2: Fetching live price from Yahoo Finance...');
+  try {
+    const pd = await fetchPrice(ticker);
+    setBusy(true, displayName||ticker, 'Step 2 of 2: Running AI analysis with Groq...');
+    const ai = await callGroq(pd, key);
+    ai._pd = pd; ai._display = displayName||ticker;
+    renderResult(ai);
+    addHistory(ai);
+  } catch(e) {
+    showErr(e.message||'Analysis failed. Please try again.');
+  } finally {
+    SB.busy = false;
+    setBusy(false);
+  }
+}
+
+async function fetchPrice(ticker) {
+  const yfUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=1d&range=5d`;
+  let res;
+  try { res = await fetch(PROXY+encodeURIComponent(yfUrl),{headers:{'X-Requested-With':'XMLHttpRequest'}}); }
+  catch(e) { res = await fetch(yfUrl); }
+  if (!res.ok) throw new Error(`Could not fetch price for "${ticker}". For NSE stocks just type the name (e.g. SBIN) — .NS is added automatically.`);
+  const data = await res.json();
+  const meta = data?.chart?.result?.[0]?.meta;
+  if (!meta) throw new Error(`No data returned for "${ticker}". Check the symbol is correct.`);
+  const price = meta.regularMarketPrice||0;
+  const prev = meta.chartPreviousClose||meta.previousClose||price;
+  const change = price-prev;
+  const changePct = prev ? (change/prev*100) : 0;
+  return {
+    ticker, price: price.toFixed(2),
+    change: change.toFixed(2), changePct: changePct.toFixed(2),
+    high52: (meta.fiftyTwoWeekHigh||0).toFixed(2),
+    low52: (meta.fiftyTwoWeekLow||0).toFixed(2),
+    name: meta.longName||meta.shortName||ticker,
+    currency: meta.currency||'INR', exch: meta.exchangeName||'',
+    timestamp: new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',hour12:false}).replace(',','')
+  };
+}
+
+async function callGroq(pd, apiKey) {
+  const prompt = `You are a seasoned Indian equity and derivatives trader (NSE/BSE expert, 15+ years experience).
+
+LIVE MARKET DATA (just fetched from Yahoo Finance):
+Symbol: ${pd.ticker} — ${pd.name}
+Exchange: ${pd.exch}
+Current Price: ${pd.currency} ${pd.price}
+Change today: ${pd.change} (${pd.changePct}%)
+52-Week High: ${pd.high52}  |  52-Week Low: ${pd.low52}
+Data time: ${pd.timestamp} IST
+
+Analyze this and give a clear trading decision. Consider: price momentum, position in 52-week range, market context, sector trends.
+
+Return ONLY a valid JSON object — no markdown, no backticks, no extra text before or after:
+
+{
+  "signal": "BUY or SELL or HOLD",
+  "confidence": <integer 45-90>,
+  "timeframe": "Intraday or Short-term (2-5 days) or Medium-term (2-4 weeks)",
+  "support": "<specific support level number>",
+  "resistance": "<specific resistance level number>",
+  "risk_level": "LOW or MEDIUM or HIGH",
+  "sentiment": "BULLISH or BEARISH or NEUTRAL",
+  "reasoning": "<2-3 professional sentences on why this signal, referencing the actual price data>",
+  "key_factors": ["<factor 1 with specific data>", "<factor 2>", "<factor 3>"],
+  "volume_note": "<one sentence about 52-week range position and what it implies for traders>"
+}`;
+
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':`Bearer ${apiKey}`},
+    body: JSON.stringify({
+      model:'llama-3.3-70b-versatile',
+      max_tokens:800, temperature:0.3,
+      messages:[{role:'user',content:prompt}]
+    })
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(()=>({}));
+    if (res.status===401) throw new Error('Invalid Groq API key. Get your key at console.groq.com');
+    if (res.status===429) throw new Error('Groq rate limit hit. Wait 30 seconds and try again (free tier limit).');
+    throw new Error(err?.error?.message||`Groq API error ${res.status}`);
+  }
+  const data = await res.json();
+  return parseJSON(data.choices?.[0]?.message?.content||'');
+}
+
+function parseJSON(raw) {
+  const clean = raw.replace(/```json\s*/gi,'').replace(/```\s*/g,'').trim();
+  const s=clean.indexOf('{'), e=clean.lastIndexOf('}');
+  if(s===-1||e===-1) throw new Error('AI returned unexpected format. Please try again.');
+  try { return JSON.parse(clean.substring(s,e+1)); }
+  catch { throw new Error('Could not parse AI response. Please try again.'); }
+}
+
+function renderResult(d) {
+  const pd = d._pd||{};
+  const sig = (d.signal||'HOLD').toUpperCase();
+  const scls = sig==='BUY'?'buy':sig==='SELL'?'sell':'hold';
+  const scol = sig==='BUY'?'var(--buy)':sig==='SELL'?'var(--sell)':'var(--hold)';
+  const conf = Math.min(100,Math.max(0,Number(d.confidence)||0));
+  const isPos = parseFloat(pd.change)>=0;
+  const cur = pd.currency==='INR'?'₹':pd.currency==='USD'?'$':(pd.currency||'');
+  const riskCls = d.risk_level==='LOW'?'tag-buy':d.risk_level==='HIGH'?'tag-sell':'tag-hold';
+  const sentCls = d.sentiment==='BULLISH'?'tag-buy':d.sentiment==='BEARISH'?'tag-sell':'tag-hold';
+  const factors = (d.key_factors||[]).map(f=>`<li>${f}</li>`).join('');
+  const priceStr = parseFloat(pd.price).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const low52Str = parseFloat(pd.low52).toLocaleString('en-IN',{minimumFractionDigits:2});
+  const high52Str = parseFloat(pd.high52).toLocaleString('en-IN',{minimumFractionDigits:2});
+
+  document.getElementById('result-card').innerHTML = `
+    <div class="rc-header">
+      <div>
+        <div class="rc-symbol">${pd.name||d._display}</div>
+        <div class="rc-time">${pd.exch?pd.exch+' &middot; ':''}${pd.timestamp||''} IST</div>
+      </div>
+      <div>
+        <div class="signal-badge ${scls}">${sig}</div>
+        <div class="conf-row">
+          <div class="conf-track"><div class="conf-fill" style="width:${conf}%;background:${scol}"></div></div>
+          <span class="conf-label">${conf}%</span>
+        </div>
+      </div>
+    </div>
+    <div class="rc-body">
+      <div>
+        <div class="rc-sec-title">Live Price</div>
+        <div class="price-row">
+          <span class="price-val">${cur}${priceStr}</span>
+          <span class="price-chg ${isPos?'pos':'neg'}">${isPos?'+':''}${pd.changePct}%</span>
+        </div>
+        <div class="price-meta">
+          ${isPos?'+':''}${pd.change} today &nbsp;|&nbsp; 52W: ${cur}${low52Str} &ndash; ${cur}${high52Str}
+        </div>
+        <div class="rc-sec-title">AI Key Levels</div>
+        <div class="levels-grid">
+          <div class="level-box"><div class="level-lbl">Support</div><div class="level-val">${d.support||'&mdash;'}</div></div>
+          <div class="level-box"><div class="level-lbl">Resistance</div><div class="level-val">${d.resistance||'&mdash;'}</div></div>
+        </div>
+        <div class="tags-row">
+          <span class="tag ${riskCls}">Risk: ${d.risk_level||'&mdash;'}</span>
+          <span class="tag ${sentCls}">${d.sentiment||'&mdash;'}</span>
+          <span class="tag tag-n">${d.timeframe||'&mdash;'}</span>
+        </div>
+        ${d.volume_note?`<p style="font-size:12px;color:var(--text3);margin-top:14px;line-height:1.5;">${d.volume_note}</p>`:''}
+      </div>
+      <div>
+        <div class="rc-sec-title">AI Reasoning</div>
+        <p class="reasoning">${d.reasoning||'&mdash;'}</p>
+        <div class="rc-sec-title">Key Factors</div>
+        <ul class="factors">${factors}</ul>
+      </div>
+    </div>
+    <div class="data-source-row">
+      <span class="ds-pill">&#9679; Prices: Yahoo Finance</span>
+      <span class="ds-pill">&#9679; AI: Groq llama-3.3-70b</span>
+      <span class="ds-pill">&#9679; Cost: &#8377;0 per analysis</span>
+    </div>`;
+
+  document.getElementById('result-wrap').style.display='block';
+  document.getElementById('result-wrap').classList.add('show');
+  document.getElementById('result-wrap').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function addHistory(d) {
+  SB.history.unshift(d);
+  if(SB.history.length>12) SB.history.pop();
+  const grid = document.getElementById('hist-grid');
+  grid.innerHTML = SB.history.map((item,i)=>{
+    const pd=item._pd||{};
+    const scol=item.signal==='BUY'?'var(--buy)':item.signal==='SELL'?'var(--sell)':'var(--hold)';
+    const priceStr=parseFloat(pd.price||0).toLocaleString('en-IN',{minimumFractionDigits:2});
+    return `<div class="hcard" onclick="replayHistory(${i})">
+      <div class="hcard-sym">${pd.name||item._display||'&mdash;'}</div>
+      <div class="hcard-sig" style="color:${scol}">${item.signal} &middot; ${item.confidence}%</div>
+      <div class="hcard-price">${priceStr}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('hist-wrap').classList.add('show');
+}
+
+function replayHistory(i) { if(SB.history[i]) renderResult(SB.history[i]); }
+checkSetup();
+</script>
+</body>
+</html>
